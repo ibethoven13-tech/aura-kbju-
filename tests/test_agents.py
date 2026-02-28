@@ -19,3 +19,14 @@ def test_base_agent_execute():
     # This will need LLM mocking later
     # For now just test structure
     assert hasattr(agent, 'execute')
+
+import pytest
+from src.agents.developer import DeveloperAgent
+from src.agents.base import AgentInput
+
+@pytest.mark.asyncio
+async def test_developer_agent_responds():
+    agent = DeveloperAgent(model="claude-haiku")
+    result = await agent.execute(AgentInput(task="Write a hello world function"))
+    assert result.output
+    assert "hello" in result.output.lower() or "world" in result.output.lower()
