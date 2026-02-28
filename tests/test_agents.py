@@ -22,6 +22,7 @@ def test_base_agent_execute():
 
 import pytest
 from src.agents.developer import DeveloperAgent
+from src.agents.designer import DesignerAgent
 from src.agents.base import AgentInput
 
 @pytest.mark.asyncio
@@ -30,3 +31,10 @@ async def test_developer_agent_responds():
     result = await agent.execute(AgentInput(task="Write a hello world function"))
     assert result.output
     assert "hello" in result.output.lower() or "world" in result.output.lower()
+
+@pytest.mark.asyncio
+async def test_designer_agent_responds():
+    agent = DesignerAgent(model="claude-haiku")
+    result = await agent.execute(AgentInput(task="Design a blue button"))
+    assert result.output
+    assert any(word in result.output.lower() for word in ["button", "blue", "design", "style"])
