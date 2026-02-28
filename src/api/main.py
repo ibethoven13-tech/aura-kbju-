@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from typing import List, Optional
 from pydantic import BaseModel
@@ -8,6 +8,7 @@ from src.api.store import store
 from src.agents.orchestrator import AgentOrchestrator
 from src.agents.base import AgentInput
 from src.integrations.n8n import N8NWebhookClient
+from src.api.websocket import manager, broadcast_agent_update
 
 app = FastAPI(title="Hyper-Symbiosis Orchestrator")
 
@@ -42,7 +43,9 @@ async def get_agent(agent_id: str):
 @app.post("/agents", response_model=Agent, status_code=201)
 async def create_agent(data: AgentCreate):
     """Create new agent."""
-    return store.create(data)
+    agent = store.create(data)
+    await broadcast_agent_update()
+    return agent
 
 @app.patch("/agents/{agent_id}/status", response_model=Agent)
 async def update_agent_status(agent_id: str, data: StatusUpdate):
@@ -50,6 +53,7 @@ async def update_agent_status(agent_id: str, data: StatusUpdate):
     agent = store.update_status(agent_id, data.status)
     if not agent:
         raise HTTPException(status_code=404, detail="Agent not found")
+    await broadcast_agent_update()
     return agent
 
 @app.delete("/agents/{agent_id}")
@@ -58,6 +62,7 @@ async def delete_agent(agent_id: str):
     success = store.delete(agent_id)
     if not success:
         raise HTTPException(status_code=404, detail="Agent not found")
+    await broadcast_agent_update()
     return {"message": "Agent deleted"}
 
 class TaskRequest(BaseModel):
@@ -73,6 +78,7 @@ async def execute_task(request: TaskRequest):
             AgentInput(task=request.task, context=request.context),
             agent_type=request.agentType
         )
+        await broadcast_agent_update()
         return {
             "output": result.output,
             "metadata": result.metadata
@@ -95,3 +101,20 @@ async def trigger_n8n_workflow(request: N8NTriggerRequest):
         return result
     except Exception as e:
         return {"status": "triggered", "workflow": request.workflow, "error": str(e)}
+
+@app.websocket("/ws/agents")
+async def websocket_agents(websocket: WebSocket):
+    """WebSocket endpoint for real-time agent updates."""
+    await manager.connect(websocket)
+    try:
+        # Send initial state
+        await websocket.send_json({
+            "type": "agents_update",
+            "agents": [agent.model_dump() for agent in store.list()]
+        })
+
+        while True:
+            # Keep connection alive, handle incoming messages if needed
+            data = await websocket.receive_text()
+    except WebSocketDisconnect:
+        manager.disconnect(websocket)
