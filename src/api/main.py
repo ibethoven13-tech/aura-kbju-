@@ -1,9 +1,12 @@
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from typing import List
+from typing import List, Optional
+from pydantic import BaseModel
 from src.api.config import settings
 from src.api.schemas import Agent, AgentCreate, AgentStatus, StatusUpdate
 from src.api.store import store
+from src.agents.orchestrator import AgentOrchestrator
+from src.agents.base import AgentInput
 
 app = FastAPI(title="Hyper-Symbiosis Orchestrator")
 
@@ -14,6 +17,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+orchestrator = AgentOrchestrator()
 
 @app.get("/health")
 async def health_check():
@@ -52,3 +57,23 @@ async def delete_agent(agent_id: str):
     if not success:
         raise HTTPException(status_code=404, detail="Agent not found")
     return {"message": "Agent deleted"}
+
+class TaskRequest(BaseModel):
+    task: str
+    agentType: str
+    context: Optional[dict] = None
+
+@app.post("/tasks/execute")
+async def execute_task(request: TaskRequest):
+    """Execute task with specified agent."""
+    try:
+        result = await orchestrator.execute(
+            AgentInput(task=request.task, context=request.context),
+            agent_type=request.agentType
+        )
+        return {
+            "output": result.output,
+            "metadata": result.metadata
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
