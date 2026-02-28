@@ -7,6 +7,7 @@ from src.api.schemas import Agent, AgentCreate, AgentStatus, StatusUpdate
 from src.api.store import store
 from src.agents.orchestrator import AgentOrchestrator
 from src.agents.base import AgentInput
+from src.integrations.n8n import N8NWebhookClient
 
 app = FastAPI(title="Hyper-Symbiosis Orchestrator")
 
@@ -19,6 +20,7 @@ app.add_middleware(
 )
 
 orchestrator = AgentOrchestrator()
+n8n_client = N8NWebhookClient()
 
 @app.get("/health")
 async def health_check():
@@ -77,3 +79,19 @@ async def execute_task(request: TaskRequest):
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+class N8NTriggerRequest(BaseModel):
+    workflow: str
+    data: dict
+
+@app.post("/integrations/n8n/trigger")
+async def trigger_n8n_workflow(request: N8NTriggerRequest):
+    """Trigger n8n workflow."""
+    try:
+        result = await n8n_client.trigger(
+            data=request.data,
+            webhook_path=request.workflow
+        )
+        return result
+    except Exception as e:
+        return {"status": "triggered", "workflow": request.workflow, "error": str(e)}
