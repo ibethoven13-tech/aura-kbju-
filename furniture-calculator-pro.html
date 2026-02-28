@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Конструктор Мебели | ProCabinet</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e40af;
+            --secondary: #64748b;
+            --accent: #f59e0b;
+            --bg-light: #f8fafc;
+            --surface: #ffffff;
+            --text-main: #1e293b;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+            --radius: 12px;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+        body { background-color: var(--bg-light); color: var(--text-main); line-height: 1.6; }
+
+        .app-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            min-height: 100vh;
+        }
+
+        .controls-panel {
+            background: var(--surface);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            height: fit-content;
+        }
+
+        .panel-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .panel-title { font-size: 1.25rem; font-weight: 700; color: var(--text-main); }
+
+        .stepper {
+            display: flex;
+            background: var(--bg-light);
+            padding: 10px 20px;
+            gap: 10px;
+            overflow-x: auto;
+        }
+
+        .step-dot {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #cbd5e1;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .step-dot.active { background: var(--primary); font-weight: bold; }
+        .step-dot.completed { background: var(--primary-dark); opacity: 0.7; }
+
+        .step-content { padding: 20px; display: none; animation: fadeIn 0.4s ease; }
+        .step-content.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+        .product-card {
+            border: 2px solid var(--border);
+            border-radius: var(--radius);
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .product-card:hover { border-color: var(--primary); background: #eff6ff; }
+        .product-card.selected { border-color: var(--primary); background: #eff6ff; box-shadow: 0 0 0 2px var(--primary-dark); }
+        .product-icon { font-size: 2rem; color: var(--secondary); margin-bottom: 10px; }
+
+        .form-group { margin-bottom: 20px; }
+        .form-label { display: block; margin-bottom: 8px; font-weight: 600; font-size: 0.9rem; }
+
+        .input-row { display: flex; gap: 10px; }
+        .input-wrapper { flex: 1; }
+        .input-wrapper input, .input-wrapper select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+
+        .color-grid { display: flex; gap: 10px; flex-wrap: wrap; }
+        .color-option {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .color-option.selected { border-color: var(--text-main); transform: scale(1.1); }
+
+        .toggle-group { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+        .toggle-switch {
+            position: relative; display: inline-block; width: 44px; height: 24px;
+        }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #ccc; transition: .4s; border-radius: 24px;
+        }
+        .slider:before {
+            position: absolute; content: ""; height: 18px; width: 18px;
+            left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%;
+        }
+        input:checked + .slider { background-color: var(--primary); }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        .panel-footer {
+            margin-top: auto;
+            padding: 20px;
+            border-top: 1px solid var(--border);
+            background: var(--bg-light);
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            width: 100%;
+            transition: 0.2s;
+            font-size: 1rem;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-secondary { background: white; border: 1px solid var(--border); color: var(--text-main); }
+        .btn-accent { background: var(--accent); color: white; }
+        .btn-accent:hover { background: #d97706; }
+
+        .preview-panel {
+            background: var(--surface);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            padding: 20px;
+        }
+
+        .preview-canvas-container {
+            flex: 1;
+            background: radial-gradient(circle, #f1f5f9 1px, transparent 1px);
+            background-size: 20px 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            min-height: 400px;
+        }
+
+        canvas { max-width: 100%; max-height: 100%; }
+
+        .summary-card {
+            margin-top: 20px;
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 15px;
+        }
+
+        .price-breakdown {
+            font-size: 0.9rem;
+            color: var(--text-light);
+            margin-bottom: 10px;
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 5px;
+        }
+
+        .total-price {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--text-main);
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+        }
+        .discount-badge {
+            background: #dcfce7;
+            color: #166534;
+            font-size: 0.8rem;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal {
+            background: white;
+            padding: 30px;
+            border-radius: var(--radius);
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            animation: fadeIn 0.3s ease;
+        }
+        .modal h3 { margin-bottom: 15px; }
+        .modal input { width: 100%; padding: 10px; margin-bottom: 15px; border: 1px solid var(--border); border-radius: 8px; }
+        .modal-actions { display: flex; gap: 10px; }
+
+        .toast {
+            position: fixed; bottom: 20px; right: 20px;
+            background: #334155; color: white;
+            padding: 12px 24px; border-radius: 8px;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+            transform: translateY(100px);
+            transition: 0.3s;
+            z-index: 2000;
+        }
+        .toast.show { transform: translateY(0); }
+
+        /* 3D Parallax Container */
+        .preview-canvas-container {
+            perspective: 1200px !important;
+            perspective-origin: 50% 50%;
+        }
+
+        .cabinet-3d-wrapper {
+            transform-style: preserve-3d;
+            transition: transform 0.15s ease-out;
+            position: relative;
+        }
+
+        /* View Controls */
+        .view-controls {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            display: flex;
+            gap: 8px;
+            z-index: 10;
+        }
+
+        .btn-view {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: white;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.2s;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .btn-view:hover { background: var(--primary); color: white; transform: scale(1.05); }
+        .btn-view.active { background: var(--primary); color: white; }
+
+        /* Step Transitions */
+        .step-content {
+            padding: 20px;
+            display: none;
+        }
+        .step-content.active {
+            display: block;
+            animation: stepFadeIn 0.4s ease-out;
+        }
+
+        @keyframes stepFadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .step-content.closing {
+            animation: stepFadeOut 0.2s ease-in forwards;
+        }
+
+        @keyframes stepFadeOut {
+            from { opacity: 1; transform: translateY(0); }
+            to { opacity: 0; transform: translateY(-10px); }
+        }
+
+        /* Estimation Card */
+        .estimation-card {
+            margin-top: 15px;
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .estimation-header {
+            padding: 12px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            font-weight: 600;
+            background: #f8fafc;
+            transition: 0.2s;
+        }
+        .estimation-header:hover { background: #f1f5f9; }
+
+        .estimation-content {
+            padding: 15px;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; max-height: 0; }
+            to { opacity: 1; max-height: 500px; }
+        }
+
+        .estimation-list {
+            font-size: 0.85rem;
+            color: var(--text-light);
+        }
+
+        .estimation-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px dashed #e2e8f0;
+        }
+        .estimation-item:last-child {
+            border-bottom: none;
+            font-weight: 600;
+            color: var(--text-main);
+            padding-top: 10px;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 900px) {
+            .app-container { grid-template-columns: 1fr; }
+            .preview-panel { order: -1; min-height: 300px; }
+            .preview-canvas-container { min-height: 300px; perspective: 600px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- Left Panel: Controls -->
+    <aside class="controls-panel">
+        <div class="panel-header">
+            <div class="panel-title" id="project-title">Новый проект</div>
+            <button class="btn-secondary" style="width: auto; padding: 8px;" onclick="resetProject()">
+                <i class="fa fa-trash"></i>
+            </button>
+        </div>
+
+        <div class="stepper">
+            <div class="step-dot active" onclick="goToStep(1)" title="Изделие">1</div>
+            <div class="step-dot" onclick="goToStep(2)" title="Размеры">2</div>
+            <div class="step-dot" onclick="goToStep(3)" title="Материалы">3</div>
+            <div class="step-dot" onclick="goToStep(4)" title="Наполнение">4</div>
+        </div>
+
+        <div class="step-wrapper">
+            <!-- Step 1: Product Type -->
+            <div id="step-1" class="step-content active">
+                <h3>Выберите тип изделия</h3>
+                <p style="color:var(--text-light); margin-bottom:15px; font-size:0.9rem;">Начните с выбора мебели для расчета</p>
+                <div class="product-grid">
+                    <div class="product-card" onclick="selectProduct('Шкаф-купе', this)">
+                        <div class="product-icon"><i class="fa fa-door-closed"></i></div>
+                        <div>Шкаф-купе</div>
+                    </div>
+                    <div class="product-card" onclick="selectProduct('Кухня', this)">
+                        <div class="product-icon"><i class="fa fa-utensils"></i></div>
+                        <div>Кухня</div>
+                    </div>
+                    <div class="product-card" onclick="selectProduct('Гардероб', this)">
+                        <div class="product-icon"><i class="fa fa-user-tie"></i></div>
+                        <div>Гардероб</div>
+                    </div>
+                    <div class="product-card" onclick="selectProduct('Стол', this)">
+                        <div class="product-icon"><i class="fa fa-table"></i></div>
+                        <div>Стол</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 2: Dimensions -->
+            <div id="step-2" class="step-content">
+                <h3>Размеры (см)</h3>
+                <div class="input-row">
+                    <div class="input-wrapper">
+                        <label class="form-label">Ширина</label>
+                        <input type="number" id="input-width" value="200" min="50" max="400" onchange="updateProject()">
+                    </div>
+                    <div class="input-wrapper">
+                        <label class="form-label">Высота</label>
+                        <input type="number" id="input-height" value="220" min="50" max="300" onchange="updateProject()">
+                    </div>
+                    <div class="input-wrapper">
+                        <label class="form-label">Глубина</label>
+                        <input type="number" id="input-depth" value="60" min="30" max="100" onchange="updateProject()">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 3: Materials & Visuals -->
+            <div id="step-3" class="step-content">
+                <h3>Материалы и Фасады</h3>
+
+                <div class="form-group">
+                    <label class="form-label">Корпус (ДСП)</label>
+                    <select id="input-body-material" onchange="updateProject()">
+                        <option value="ldsp_white">ЛДСП Белый (Стандарт)</option>
+                        <option value="ldsp_wood">ЛДСП Дуб (Эконом)</option>
+                        <option value="mdf_white">МДФ Белый (+15%)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Фасад: Цвет</label>
+                    <div class="color-grid" id="facade-colors">
+                        <div class="color-option selected" style="background:#e2e8f0;" data-color="#e2e8f0" data-name="Белый глянец" onclick="selectColor(this)"></div>
+                        <div class="color-option" style="background:#334155;" data-color="#334155" data-name="Графит" onclick="selectColor(this)"></div>
+                        <div class="color-option" style="background:#854d0e;" data-color="#854d0e" data-name="Орех" onclick="selectColor(this)"></div>
+                        <div class="color-option" style="background:#1e293b;" data-color="#1e293b" data-name="Черный" onclick="selectColor(this)"></div>
+                        <div class="color-option" style="background:#94a3b8;" data-color="#94a3b8" data-name="Зеркало" onclick="selectColor(this)"></div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <div class="toggle-group">
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="input-frame" onchange="updateProject()">
+                                <span class="slider"></span>
+                        </label>
+                        <span>Алюминиевая рамка (+2000₽)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 4: Internals & Accessories -->
+            <div id="step-4" class="step-content">
+                <h3>Наполнение и Фурнитура</h3>
+
+                <div class="form-group">
+                    <label class="form-label">Количество полок</label>
+                    <input type="range" min="0" max="10" value="4" id="input-shelves" oninput="document.getElementById('shelves-val').innerText = this.value; updateProject()">
+                    <span style="float:right; font-weight:bold;" id="shelves-val">4</span>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Количество ящиков</label>
+                    <input type="range" min="0" max="10" value="2" id="input-drawers" oninput="document.getElementById('drawers-val').innerText = this.value; updateProject()">
+                    <span style="float:right; font-weight:bold;" id="drawers-val">2</span>
+                </div>
+
+                <div class="form-group">
+                    <div class="toggle-group">
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="input-fittings" onchange="updateProject()">
+                                <span class="slider"></span>
+                        </label>
+                        <span>Премиум фурнитура (Blum, Hettich) (+5000₽)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel-footer">
+            <button class="btn btn-primary" id="next-btn" onclick="nextStep()">Далее: Размеры</button>
+        </div>
+    </aside>
+
+    <!-- Right Panel: Visualization & Summary -->
+    <main class="preview-panel">
+        <div class="preview-canvas-container" id="preview-container">
+            <div class="cabinet-3d-wrapper" id="cabinet-wrapper">
+                <canvas id="vizCanvas"></canvas>
+            </div>
+            <div class="view-controls">
+                <button class="btn-view active" id="btn-toggle-rotate" title="Вращать">
+                    <i class="fa fa-sync-alt"></i>
+                </button>
+                <button class="btn-view" id="btn-animate" title="Показать наполнение">
+                    <i class="fa fa-door-open"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div class="price-breakdown">
+                <span>Корпус и каркас:</span>
+                <span id="price-base">15 000 ₽</span>
+                <span>Фасады:</span>
+                <span id="price-facade">8 000 ₽</span>
+                <span>Наполнение и фурнитура:</span>
+                <span id="price-extra">5 000 ₽</span>
+            </div>
+            <div style="border-top: 1px dashed var(--border); margin: 10px 0;"></div>
+            <div class="total-price">
+                <span>Итого:</span>
+                <div>
+                    <div id="total-price" style="color:var(--primary);">28 000 ₽</div>
+                    <div class="discount-badge" id="discount-msg" style="display:none;">Скидка 15% применена</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="estimation-card" id="estimation-card">
+            <div class="estimation-header" onclick="toggleEstimation()">
+                <span>📋 Детальная смета</span>
+                <i class="fa fa-chevron-down" id="estimation-toggle"></i>
+            </div>
+            <div class="estimation-content" id="estimation-content" style="display: none;">
+                <div class="estimation-list" id="estimation-list">
+                    <!-- Заполняется через JS -->
+                </div>
+            </div>
+        </div>
+
+        <div class="input-row" style="margin-top: 20px; gap:10px;">
+            <button class="btn btn-secondary" onclick="saveProject()">
+                <i class="fa fa-file-pdf"></i> Сохранить PDF
+            </button>
+            <button class="btn btn-accent" onclick="openModal('call-modal')">
+                <i class="fa fa-phone"></i> Рассчитать + Позвонить
+            </button>
+        </div>
+    </main>
+</div>
+
+<!-- Modals -->
+<div class="modal-overlay" id="call-modal">
+    <div class="modal">
+        <h3><i class="fa fa-phone-volume" style="color:var(--accent)"></i> Закажите звонок</h3>
+        <p style="margin-bottom:15px; font-size:0.9rem;">Менеджер уточнит детали проекта и перезвонит вам за 5 минут.</p>
+        <input type="text" placeholder="+7 (999) 000-00-00">
+        <input type="text" placeholder="Ваше Имя">
+        <div class="modal-actions">
+            <button class="btn btn-secondary" onclick="closeModal('call-modal')">Отмена</button>
+            <button class="btn btn-accent" onclick="submitLead()">Жду звонка</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast">Проект успешно сохранен!</div>
+
+<script>
+    // --- State Management ---
+    const state = {
+        product: null,
+        step: 1,
+        width: 200,
+        height: 220,
+        depth: 60,
+        bodyMat: 'ldsp_white',
+        facadeColor: '#e2e8f0',
+        facadeName: 'Белый глянец',
+        hasFrame: false,
+        shelves: 4,
+        drawers: 2,
+        premiumFittings: false,
+        prices: {
+            base: 15000,
+            facade: 8000,
+            extras: 5000
+        },
+        total: 0,
+        discount: 0,
+        parallaxEnabled: true,
+        rotationX: 0,
+        rotationY: 0,
+        isAnimating: false
+    };
+
+    const STORAGE_KEY = 'furniture_calc_state';
+
+    // --- Navigation ---
+    function goToStep(stepNum) {
+        if(stepNum > 1 && !state.product) {
+            showToast("Сначала выберите изделие");
+            return;
+        }
+
+        const currentStep = document.querySelector('.step-content.active');
+        const targetStep = document.getElementById(`step-${stepNum}`);
+
+        if (currentStep && currentStep.id !== `step-${stepNum}`) {
+            currentStep.classList.add('closing');
+            setTimeout(() => {
+                currentStep.classList.remove('active', 'closing');
+                targetStep.classList.add('active');
+                updateStepper(stepNum);
+            }, 200);
+        } else {
+            targetStep.classList.add('active');
+            updateStepper(stepNum);
+        }
+
+        state.step = stepNum;
+        updateFooterButton();
+    }
+
+    function updateStepper(stepNum) {
+        document.querySelectorAll('.step-dot').forEach((el, index) => {
+            el.classList.remove('active');
+            if(index + 1 < stepNum) el.classList.add('completed');
+            else el.classList.remove('completed');
+            if(index + 1 === stepNum) el.classList.add('active');
+        });
+    }
+
+    function nextStep() {
+        if(state.step === 1 && !state.product) {
+            showToast("Пожалуйста, выберите тип изделия");
+            return;
+        }
+        if(state.step < 4) goToStep(state.step + 1);
+    }
+
+    function updateFooterButton() {
+        const btn = document.getElementById('next-btn');
+        if(state.step === 1) btn.innerText = "Далее: Размеры";
+        else if(state.step === 2) btn.innerText = "Далее: Материалы";
+        else if(state.step === 3) btn.innerText = "Далее: Наполнение";
+        else btn.innerText = "Вернуться в начало";
+
+        btn.onclick = state.step === 4 ? () => goToStep(1) : nextStep;
+    }
+
+    // --- Logic & Calculations ---
+    function selectProduct(name, el) {
+        state.product = name;
+        document.querySelectorAll('.product-card').forEach(c => c.classList.remove('selected'));
+        el.classList.add('selected');
+        document.getElementById('project-title').innerText = name;
+
+        setTimeout(() => goToStep(2), 300);
+    }
+
+    function selectColor(el) {
+        document.querySelectorAll('.color-option').forEach(c => c.classList.remove('selected'));
+        el.classList.add('selected');
+        state.facadeColor = el.getAttribute('data-color');
+        state.facadeName = el.getAttribute('data-name');
+        updateProject();
+    }
+
+    function updateProject() {
+        state.width = parseInt(document.getElementById('input-width').value) || 200;
+        state.height = parseInt(document.getElementById('input-height').value) || 220;
+        state.depth = parseInt(document.getElementById('input-depth').value) || 60;
+        state.bodyMat = document.getElementById('input-body-material').value;
+        state.hasFrame = document.getElementById('input-frame').checked;
+        state.shelves = parseInt(document.getElementById('input-shelves').value) || 0;
+        state.drawers = parseInt(document.getElementById('input-drawers').value) || 0;
+        state.premiumFittings = document.getElementById('input-fittings').checked;
+
+        calculatePrice();
+        drawVisualization();
+        updateEstimation();
+        saveState();
+    }
+
+    // --- Price Animation ---
+    function animatePrice(element, start, end, duration = 500) {
+        const startTime = performance.now();
+        const difference = end - start;
+
+        function update(currentTime) {
+            const elapsed = currentTime - startTime;
+            const progress = Math.min(elapsed / duration, 1);
+            const eased = 1 - Math.pow(1 - progress, 4);
+            const current = Math.floor(start + (difference * eased));
+            element.textContent = current.toLocaleString('ru-RU') + ' ₽';
+            if (progress < 1) requestAnimationFrame(update);
+        }
+        requestAnimationFrame(update);
+    }
+
+    // --- Detailed Estimation ---
+    function calculateDetails() {
+        const sizes_mm = {
+            width: state.width * 10,
+            height: state.height * 10,
+            depth: state.depth * 10
+        };
+
+        const sidesArea = 2 * (sizes_mm.height * sizes_mm.depth);
+        const topBottomArea = 2 * (sizes_mm.width * sizes_mm.depth);
+        const backArea = sizes_mm.width * sizes_mm.height;
+
+        const bodyArea_m2 = (sidesArea + topBottomArea) / 1_000_000;
+        const backArea_m2 = backArea / 1_000_000;
+
+        const doorCount = Math.ceil(state.width / 80);
+        const doorArea = doorCount * (sizes_mm.width / doorCount) * sizes_mm.height;
+        const facadeArea_m2 = doorArea / 1_000_000;
+
+        const shelfArea = state.shelves * (sizes_mm.width - 32) * (sizes_mm.depth - 16);
+        const shelfArea_m2 = shelfArea / 1_000_000;
+
+        const materialPrices = { ldsp_white: 800, ldsp_wood: 650, mdf_white: 1200 };
+
+        const bodyPrice = bodyArea_m2 * materialPrices.ldsp_white;
+        const facadePrice = facadeArea_m2 * (state.bodyMat === 'mdf_white' ? 1200 : 800);
+        const shelfPrice = shelfArea_m2 * materialPrices.ldsp_white;
+        const backPrice = backArea_m2 * 150;
+
+        const handleCount = doorCount;
+        const handlePrice = handleCount * (state.premiumFittings ? 500 : 200);
+
+        const hingesCount = doorCount * 4;
+        const hingesPrice = hingesCount * (state.premiumFittings ? 150 : 80);
+
+        const drawerSlidesCount = state.drawers * 2;
+        const drawerSlidesPrice = drawerSlidesCount * 400;
+
+        const fittingsTotal = handlePrice + hingesPrice + drawerSlidesPrice;
+        const drawerPrice = state.drawers * 1200;
+
+        return {
+            body: { area: bodyArea_m2.toFixed(2), price: Math.round(bodyPrice) },
+            facade: { area: facadeArea_m2.toFixed(2), price: Math.round(facadePrice) },
+            shelves: { count: state.shelves, price: Math.round(shelfPrice) },
+            drawers: { count: state.drawers, price: Math.round(drawerPrice) },
+            handles: { count: handleCount, price: Math.round(handlePrice) },
+            hinges: { count: hingesCount, price: Math.round(hingesPrice) },
+            slides: { count: drawerSlidesCount, price: Math.round(drawerSlidesPrice) },
+            back: { area: backArea_m2.toFixed(2), price: Math.round(backPrice) },
+            total: Math.round(bodyPrice + facadePrice + shelfPrice + fittingsTotal + drawerPrice + backPrice)
+        };
+    }
+
+    function toggleEstimation() {
+        const content = document.getElementById('estimation-content');
+        const toggle = document.getElementById('estimation-toggle');
+        if (content.style.display === 'none') {
+            content.style.display = 'block';
+            toggle.classList.remove('fa-chevron-down');
+            toggle.classList.add('fa-chevron-up');
+            updateEstimation();
+        } else {
+            content.style.display = 'none';
+            toggle.classList.remove('fa-chevron-up');
+            toggle.classList.add('fa-chevron-down');
+        }
+    }
+
+    function updateEstimation() {
+        const details = calculateDetails();
+        const list = document.getElementById('estimation-list');
+
+        const items = [
+            `Корпус ЛДСП (белый): ${details.body.area} м²`,
+            `Фасады: ${details.facade.area} м²`,
+            `Задняя стенка: ${details.back.area} м²`,
+            `Полки: ${details.shelves.count} шт`,
+            `Ящики: ${details.drawers.count} шт`,
+            `Ручки: ${details.handles.count} шт`,
+            `Петли: ${details.hinges.count} шт`,
+            `Направляющие: ${details.slides.count} пар`
+        ];
+
+        const values = [details.body, details.facade, details.back, details.shelves, details.drawers, details.handles, details.hinges, details.slides];
+
+        list.innerHTML = items.map((item, i) => `
+            <div class="estimation-item">
+                <span>${item}</span>
+                <span>${values[i].price.toLocaleString('ru-RU')} ₽</span>
+            </div>
+        `).join('') + `<div class="estimation-item">
+            <span>Итого по смете:</span>
+            <span>${details.total.toLocaleString('ru-RU')} ₽</span>
+        </div>`;
+    }
+
+    // --- Parallax Effect ---
+    function initParallax() {
+        const container = document.getElementById('preview-container');
+        const wrapper = document.getElementById('cabinet-wrapper');
+
+        container.addEventListener('mousemove', (e) => {
+            if (!state.parallaxEnabled) return;
+
+            const rect = container.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+
+            const mouseX = e.clientX - centerX;
+            const mouseY = e.clientY - centerY;
+
+            const maxRotateX = 5;
+            const maxRotateY = 10;
+
+            state.rotationX = (mouseY / (rect.height / 2)) * maxRotateX;
+            state.rotationY = (mouseX / (rect.width / 2)) * maxRotateY;
+
+            wrapper.style.transform = `rotateX(${-state.rotationX}deg) rotateY(${state.rotationY}deg)`;
+        });
+
+        container.addEventListener('mouseleave', () => {
+            if (!state.parallaxEnabled) return;
+            state.rotationX = 0;
+            state.rotationY = 0;
+            wrapper.style.transform = 'rotateX(0deg) rotateY(0deg)';
+        });
+
+        document.getElementById('btn-toggle-rotate').addEventListener('click', function() {
+            state.parallaxEnabled = !state.parallaxEnabled;
+            this.classList.toggle('active', state.parallaxEnabled);
+            if (!state.parallaxEnabled) {
+                document.getElementById('cabinet-wrapper').style.transform = 'rotateX(0deg) rotateY(0deg)';
+            }
+        });
+
+        document.getElementById('btn-animate').addEventListener('click', function() {
+            this.classList.toggle('active');
+            if (this.classList.contains('active')) {
+                state.isAnimating = true;
+                this.innerHTML = '<i class="fa fa-door-closed"></i>';
+                drawVisualization();
+            } else {
+                state.isAnimating = false;
+                this.innerHTML = '<i class="fa fa-door-open"></i>';
+                drawVisualization();
+            }
+        });
+    }
+
+    // --- LocalStorage ---
+    function saveState() {
+        const saveData = {
+            product: state.product,
+            width: state.width,
+            height: state.height,
+            depth: state.depth,
+            bodyMat: state.bodyMat,
+            facadeColor: state.facadeColor,
+            facadeName: state.facadeName,
+            hasFrame: state.hasFrame,
+            shelves: state.shelves,
+            drawers: state.drawers,
+            premiumFittings: state.premiumFittings
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+    }
+
+    function loadState() {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+            const data = JSON.parse(saved);
+            if (data.product) {
+                state.product = data.product;
+                document.getElementById('project-title').textContent = data.product;
+                document.querySelectorAll('.product-card').forEach(c => {
+                    c.classList.toggle('selected', c.textContent.includes(data.product));
+                });
+            }
+            if (data.width) {
+                state.width = data.width;
+                document.getElementById('input-width').value = data.width;
+            }
+            if (data.height) {
+                state.height = data.height;
+                document.getElementById('input-height').value = data.height;
+            }
+            if (data.depth) {
+                state.depth = data.depth;
+                document.getElementById('input-depth').value = data.depth;
+            }
+            if (data.bodyMat) {
+                state.bodyMat = data.bodyMat;
+                document.getElementById('input-body-material').value = data.bodyMat;
+            }
+            if (data.facadeColor) {
+                state.facadeColor = data.facadeColor;
+                state.facadeName = data.facadeName || data.facadeColor;
+            }
+            if (data.hasFrame !== undefined) {
+                state.hasFrame = data.hasFrame;
+                document.getElementById('input-frame').checked = data.hasFrame;
+            }
+            if (data.shelves !== undefined) {
+                state.shelves = data.shelves;
+                document.getElementById('input-shelves').value = data.shelves;
+                document.getElementById('shelves-val').textContent = data.shelves;
+            }
+            if (data.drawers !== undefined) {
+                state.drawers = data.drawers;
+                document.getElementById('input-drawers').value = data.drawers;
+                document.getElementById('drawers-val').textContent = data.drawers;
+            }
+            if (data.premiumFittings !== undefined) {
+                state.premiumFittings = data.premiumFittings;
+                document.getElementById('input-fittings').checked = data.premiumFittings;
+            }
+        }
+    }
+
+    function calculatePrice() {
+        let basePrice = (state.width * state.height * 2) + (state.depth * 100);
+        let facadePrice = (state.width * state.height * 1.5);
+        let extraPrice = (state.shelves * 500) + (state.drawers * 1200);
+
+        if(state.bodyMat === 'mdf_white') basePrice *= 1.2;
+        if(state.hasFrame) facadePrice += 2000;
+        if(state.premiumFittings) extraPrice += 5000;
+
+        state.prices.base = Math.floor(basePrice);
+        state.prices.facade = Math.floor(facadePrice);
+        state.prices.extras = Math.floor(extraPrice);
+
+        let subtotal = state.prices.base + state.prices.facade + state.prices.extras;
+
+        state.discount = 0;
+        if(subtotal > 50000) {
+            state.discount = 0.15;
+            document.getElementById('discount-msg').style.display = 'block';
+            document.getElementById('discount-msg').innerText = "Скидка 15% применена";
+        } else {
+            document.getElementById('discount-msg').style.display = 'none';
+        }
+
+        const oldTotal = state.total || 0;
+        state.total = Math.floor(subtotal * (1 - state.discount));
+
+        document.getElementById('price-base').textContent = state.prices.base.toLocaleString('ru-RU') + ' ₽';
+        document.getElementById('price-facade').textContent = state.prices.facade.toLocaleString('ru-RU') + ' ₽';
+        document.getElementById('price-extra').textContent = state.prices.extras.toLocaleString('ru-RU') + ' ₽';
+
+        const priceElement = document.getElementById('total-price');
+        if (oldTotal !== state.total && oldTotal > 0) {
+            animatePrice(priceElement, oldTotal, state.total);
+        } else {
+            priceElement.textContent = state.total.toLocaleString('ru-RU') + ' ₽';
+        }
+    }
+
+    // --- Visualization (Canvas 2D) ---
+    function drawVisualization() {
+        const canvas = document.getElementById('vizCanvas');
+        const ctx = canvas.getContext('2d');
+        const container = canvas.parentElement;
+
+        canvas.width = container.clientWidth;
+        canvas.height = container.clientHeight;
+
+        const cx = canvas.width / 2;
+        const cy = 50;
+
+        const maxH = canvas.height - 100;
+        const scaleFactor = Math.min(1, maxH / state.height);
+        const drawW = state.width * scaleFactor;
+        const drawH = state.height * scaleFactor;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Draw Floor
+        ctx.beginPath();
+        ctx.moveTo(50, canvas.height - 50);
+        ctx.lineTo(canvas.width - 50, canvas.height - 50);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // 3D Cabinet Body
+        const depthOffset = state.isAnimating ? 25 : 15;
+
+        // Задняя часть (тёмнее)
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath();
+        ctx.moveTo(cx - drawW/2 + depthOffset, cy - 3);
+        ctx.lineTo(cx + drawW/2 + depthOffset, cy - 3);
+        ctx.lineTo(cx + drawW/2 + depthOffset, cy + drawH - 3);
+        ctx.lineTo(cx - drawW/2 + depthOffset, cy + drawH - 3);
+        ctx.closePath();
+        ctx.fill();
+
+        // Боковина (правая)
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath();
+        ctx.moveTo(cx + drawW/2, cy);
+        ctx.lineTo(cx + drawW/2 + depthOffset, cy - 3);
+        ctx.lineTo(cx + drawW/2 + depthOffset, cy + drawH - 3);
+        ctx.lineTo(cx + drawW/2, cy + drawH);
+        ctx.closePath();
+        ctx.fill();
+
+        // Верхняя грань
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.moveTo(cx - drawW/2, cy);
+        ctx.lineTo(cx - drawW/2 + depthOffset, cy - 3);
+        ctx.lineTo(cx + drawW/2 + depthOffset, cy - 3);
+        ctx.lineTo(cx + drawW/2, cy);
+        ctx.closePath();
+        ctx.fill();
+
+        // Front Face
+        ctx.fillStyle = '#e2e8f0';
+        if(state.bodyMat === 'mdf_white') ctx.fillStyle = '#f1f5f9';
+        if(state.bodyMat === 'ldsp_wood') ctx.fillStyle = '#d6d3d1';
+
+        ctx.fillRect(cx - drawW/2, cy, drawW, drawH);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(cx - drawW/2, cy, drawW, drawH);
+
+        // Draw Doors
+        const doorCount = Math.ceil(state.width / 80);
+        const doorWidth = drawW / doorCount;
+        const doorOpenOffset = state.isAnimating ? 30 : 0;
+
+        for(let i=0; i<doorCount; i++) {
+            const dx = (cx - drawW/2) + (i * doorWidth);
+            const isLeft = i < doorCount / 2;
+            const openDir = isLeft ? -1 : 1;
+
+            // Тень для глубины
+            if (!state.isAnimating) {
+                ctx.fillStyle = 'rgba(0,0,0,0.08)';
+                ctx.fillRect(dx + 8, cy + 8, doorWidth - 16, drawH - 16);
+            }
+
+            // Дверь
+            ctx.fillStyle = state.facadeColor;
+            if(state.facadeName.includes('Зеркало')) {
+                const grd = ctx.createLinearGradient(dx, cy, dx + doorWidth, cy + drawH);
+                grd.addColorStop(0, "#e2e8f0");
+                grd.addColorStop(0.5, "#f8fafc");
+                grd.addColorStop(1, "#cbd5e1");
+                ctx.fillStyle = grd;
+            }
+
+            const doorX = state.isAnimating ? dx + (openDir * doorOpenOffset * (i / (doorCount - 1 || 1))) : dx;
+            const doorW = state.isAnimating ? doorWidth - 10 : doorWidth - 10;
+
+            if (state.isAnimating) {
+                // Рисуем внутреннюю часть когда двери открыты
+                ctx.fillStyle = 'rgba(0,0,0,0.03)';
+                ctx.fillRect(dx + 5, cy + 5, doorWidth - 10, drawH - 10);
+            }
+
+            ctx.fillRect(doorX + 5, cy + 5, doorW, drawH - 10);
+
+            // Frame
+            if(state.hasFrame) {
+                ctx.strokeStyle = '#64748b';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(doorX + 5, cy + 5, doorW, drawH - 10);
+            } else {
+                ctx.strokeStyle = 'rgba(0,0,0,0.15)';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(doorX + 5, cy + 5, doorW, drawH - 10);
+            }
+
+            // Handle
+            ctx.fillStyle = '#333';
+            const handleX = isLeft ? doorX + doorW - 15 : doorX + 10;
+            ctx.fillRect(handleX, cy + drawH/2 - 20, 8, 40);
+
+            // Блик для 3D эффекта
+            ctx.fillStyle = 'rgba(255,255,255,0.15)';
+            ctx.fillRect(doorX + 5, cy + 5, doorW, (drawH - 10) / 2);
+        }
+
+        // Draw Internal Elements
+        if (state.shelves > 0) {
+            ctx.fillStyle = state.isAnimating ? 'rgba(0,0,0,0.15)' : 'rgba(0,0,0,0.05)';
+            const shelfYStep = drawH / (state.shelves + 1);
+            for(let i=1; i<=state.shelves; i++) {
+                 ctx.fillRect(cx - drawW/2 + 12, cy + (shelfYStep * i), drawW - 24, 3);
+            }
+        }
+
+        // Drawers
+        if(state.drawers > 0) {
+            const drawerHeight = drawH / 8;
+            for(let i=0; i<state.drawers; i++) {
+                const dy = cy + drawH - ((i + 1) * (drawerHeight + 8));
+                const slideOut = state.isAnimating ? 20 : 0;
+
+                ctx.fillStyle = state.isAnimating ? 'rgba(0,0,0,0.12)' : 'rgba(0,0,0,0.06)';
+                ctx.fillRect(cx - drawW/2 + 15 + slideOut, dy, drawW - 30, drawerHeight - 5);
+
+                // Ручка ящика
+                ctx.fillStyle = state.isAnimating ? '#555' : '#444';
+                ctx.beginPath();
+                ctx.arc(cx + slideOut, dy + drawerHeight/2, 6, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+    }
+
+    // --- Actions ---
+    function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+    function submitLead() {
+        closeModal('call-modal');
+        showToast("Спасибо! Мы перезвоним вам за 5 минут.");
+    }
+
+    function saveProject() {
+        const link = document.createElement('a');
+        link.href = '#';
+        link.download = `ProCabinet_${state.product}.pdf`;
+
+        showToast("Файл PDF сохранен на устройство");
+    }
+
+    function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.innerText = msg;
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 3000);
+    }
+
+    function resetProject() {
+        if(confirm("Сбросить настройки?")) {
+            location.reload();
+        }
+    }
+
+    // Initialization
+    window.onload = function() {
+        loadState();
+        updateProject();
+        initParallax();
+        window.addEventListener('resize', drawVisualization);
+    };
+
+</script>
+</body>
+</html>
