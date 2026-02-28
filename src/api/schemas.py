@@ -29,6 +29,9 @@ class AgentBase(BaseModel):
 class AgentCreate(AgentBase):
     pass
 
+class StatusUpdate(BaseModel):
+    status: str
+
 class Agent(AgentBase):
     model_config = ConfigDict(
         json_schema_extra={
