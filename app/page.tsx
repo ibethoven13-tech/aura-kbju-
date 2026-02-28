@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Agent } from '@/types/agent';
-import { AgentCard } from '@/components/AgentCard';
-import { TaskExecutor } from '@/components/TaskExecutor';
+import { Agent } from '../types/agent';
+import { AgentCard } from './components/AgentCard';
+import { TaskExecutor } from './components/TaskExecutor';
 
 export default function Dashboard() {
   const [agents, setAgents] = useState<Agent[]>([]);

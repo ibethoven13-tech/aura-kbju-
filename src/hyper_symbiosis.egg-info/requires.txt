@@ -7,6 +7,7 @@ anthropic>=0.45.0
 python-dotenv>=1.0.0
 websockets>=14.0
 pydantic>=2.10.0
+pydantic-settings>=2.0
 httpx>=0.28.0
 
 [dev]
@@ -14,3 +15,4 @@ pytest>=8.0
 pytest-asyncio>=0.24
 black>=24.0
 ruff>=0.8
+httpx>=0.28.0
