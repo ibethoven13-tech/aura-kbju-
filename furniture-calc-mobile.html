@@ -872,7 +872,7 @@
 
             <div class="visualization">
                 <div class="viz-container" style="background: var(--green-light);">
-                    <span class="viz-label" style="color: var(--green);">2D СХЕМА</span>
+                    <canvas id="vizCanvas2"></canvas>
                 </div>
             </div>
 
@@ -960,7 +960,7 @@
 
             <div class="visualization">
                 <div class="viz-container" style="background: var(--terracotta-light);">
-                    <span class="viz-label" style="color: var(--terracotta);">2D СХЕМА</span>
+                    <canvas id="vizCanvas3"></canvas>
                 </div>
             </div>
 
@@ -1056,7 +1056,7 @@
 
             <div class="visualization">
                 <div class="viz-container" style="background: var(--terracotta-lighter);">
-                    <span class="viz-label" style="color: var(--terracotta);">2D СХЕМА</span>
+                    <canvas id="vizCanvas4"></canvas>
                 </div>
             </div>
 
@@ -1119,7 +1119,7 @@
 
             <div class="visualization">
                 <div class="viz-container" style="background: var(--bg-cream);">
-                    <span class="viz-label" style="color: var(--green);">ФИНАЛЬНАЯ СХЕМА</span>
+                    <canvas id="vizCanvas5"></canvas>
                 </div>
             </div>
 
@@ -1271,6 +1271,11 @@
             state.screenHistory.push(screenId);
             state.currentScreen = screenId;
             window.scrollTo(0, 0);
+
+            // Redraw visualization after screen change
+            setTimeout(() => {
+                redrawCurrentVisualization();
+            }, 50);
         }
 
         function goBack() {
@@ -1291,6 +1296,7 @@
 
             state[dimension] = Math.max(min[dimension], Math.min(max[dimension], state[dimension] + delta));
             document.getElementById(`${dimension}-value`).textContent = state[dimension];
+            redrawCurrentVisualization();
         }
 
         // Material selection
@@ -1298,6 +1304,7 @@
             document.querySelectorAll('.material-item').forEach(i => i.classList.remove('selected'));
             el.classList.add('selected');
             state.material = material;
+            redrawCurrentVisualization();
         }
 
         // Color selection
@@ -1305,6 +1312,7 @@
             document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
             el.classList.add('selected');
             state.color = color;
+            redrawCurrentVisualization();
         }
 
         // Texture selection
@@ -1327,6 +1335,7 @@
             el.classList.remove('secondary');
             el.classList.add('primary');
             state.frame = frame;
+            redrawCurrentVisualization();
         }
 
         // Counter controls
@@ -1336,6 +1345,7 @@
 
             state[item] = Math.max(min[item], Math.min(max[item], state[item] + delta));
             document.getElementById(`${item}-value`).textContent = state[item];
+            redrawCurrentVisualization();
         }
 
         // Hardware selections
@@ -1454,10 +1464,43 @@
             canvas.width = container.clientWidth;
             canvas.height = container.clientHeight;
 
-            drawCabinet(ctx, canvas.width, canvas.height);
+            drawCabinet(ctx, canvas.width, canvas.height, 'dimensions');
         }
 
-        function drawCabinet(ctx, width, height) {
+        function redrawCurrentVisualization() {
+            const currentScreen = state.currentScreen;
+            let canvasId = '';
+            let vizType = '';
+
+            if (currentScreen === 'screen-dimensions') {
+                canvasId = 'vizCanvas1';
+                vizType = 'dimensions';
+            } else if (currentScreen === 'screen-materials') {
+                canvasId = 'vizCanvas2';
+                vizType = 'materials';
+            } else if (currentScreen === 'screen-interior') {
+                canvasId = 'vizCanvas3';
+                vizType = 'interior';
+            } else if (currentScreen === 'screen-hardware') {
+                canvasId = 'vizCanvas4';
+                vizType = 'hardware';
+            } else if (currentScreen === 'screen-results') {
+                canvasId = 'vizCanvas5';
+                vizType = 'final';
+            }
+
+            if (canvasId) {
+                const canvas = document.getElementById(canvasId);
+                if (canvas) {
+                    const ctx = canvas.getContext('2d');
+                    canvas.width = canvas.parentElement.clientWidth;
+                    canvas.height = canvas.parentElement.clientHeight;
+                    drawCabinet(ctx, canvas.width, canvas.height, vizType);
+                }
+            }
+        }
+
+        function drawCabinet(ctx, width, height, vizType) {
             ctx.clearRect(0, 0, width, height);
 
             const padding = 20;
@@ -1466,19 +1509,22 @@
 
             // Calculate proportions
             const maxDim = Math.max(state.length, state.height);
-            const scale = Math.min(
-                availableWidth / (state.length / maxDim),
-                availableHeight / (state.height / maxDim)
-            );
-
             const drawW = (state.length / maxDim) * availableWidth;
             const drawH = (state.height / maxDim) * availableHeight;
 
             const startX = (width - drawW) / 2;
             const startY = (height - drawH) / 2;
 
-            // Draw cabinet
-            ctx.fillStyle = getColorForMaterial();
+            // Background color based on viz type
+            let bodyColor = getColorForMaterial();
+            if (vizType === 'dimensions') bodyColor = '#E8E8E8';
+            if (vizType === 'materials') bodyColor = '#C8F0D8';
+            if (vizType === 'interior') bodyColor = '#FFE8D6';
+            if (vizType === 'hardware') bodyColor = '#FFF4E6';
+            if (vizType === 'final') bodyColor = '#F5F4F1';
+
+            // Draw cabinet body
+            ctx.fillStyle = bodyColor;
             ctx.fillRect(startX, startY, drawW, drawH);
 
             // Draw border
@@ -1486,18 +1532,9 @@
             ctx.lineWidth = 2;
             ctx.strokeRect(startX, startY, drawW, drawH);
 
-            // Draw doors
-            const doorCount = Math.ceil(state.length / 800);
-            const doorWidth = drawW / doorCount;
-
-            ctx.strokeStyle = '#E5E4E1';
-            ctx.lineWidth = 1;
-
-            for (let i = 1; i < doorCount; i++) {
-                ctx.beginPath();
-                ctx.moveTo(startX + doorWidth * i, startY);
-                ctx.lineTo(startX + doorWidth * i, startY + drawH);
-                ctx.stroke();
+            // Show interior on materials, interior, hardware, and final screens
+            if (vizType === 'materials' || vizType === 'interior' || vizType === 'hardware' || vizType === 'final') {
+                drawInterior(ctx, startX, startY, drawW, drawH);
             }
 
             // Draw frame indicator
@@ -1507,20 +1544,153 @@
                 ctx.strokeRect(startX + 4, startY + 4, drawW - 8, drawH - 8);
             }
 
-            // Draw dimensions
-            ctx.fillStyle = '#1A1918';
-            ctx.font = '12px Inter';
-            ctx.textAlign = 'center';
+            // Draw doors (semi-transparent overlay)
+            if (vizType !== 'final') {
+                const doorCount = Math.ceil(state.length / 800);
+                const doorWidth = drawW / doorCount;
 
-            // Width label
-            ctx.fillText(`${state.length} мм`, width / 2, startY - 8);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                for (let i = 0; i < doorCount; i++) {
+                    ctx.fillRect(startX + doorWidth * i, startY, doorWidth - 2, drawH);
+                }
 
-            // Height label
-            ctx.save();
-            ctx.translate(startX - 8, height / 2);
-            ctx.rotate(-Math.PI / 2);
-            ctx.fillText(`${state.height} мм`, 0, 0);
-            ctx.restore();
+                ctx.strokeStyle = '#E5E4E1';
+                ctx.lineWidth = 1;
+                for (let i = 1; i < doorCount; i++) {
+                    ctx.beginPath();
+                    ctx.moveTo(startX + doorWidth * i, startY);
+                    ctx.lineTo(startX + doorWidth * i, startY + drawH);
+                    ctx.stroke();
+                }
+            }
+
+            // Draw dimensions only on dimensions screen
+            if (vizType === 'dimensions') {
+                ctx.fillStyle = '#1A1918';
+                ctx.font = '12px Inter';
+                ctx.textAlign = 'center';
+
+                // Width label
+                ctx.fillText(`${state.length} мм`, width / 2, startY - 8);
+
+                // Height label
+                ctx.save();
+                ctx.translate(startX - 8, height / 2);
+                ctx.rotate(-Math.PI / 2);
+                ctx.fillText(`${state.height} мм`, 0, 0);
+                ctx.restore();
+            }
+        }
+
+        function drawInterior(ctx, startX, startY, drawW, drawH) {
+            const topSection = startY + 10;
+            const availableH = drawH - 20;
+
+            // Calculate heights
+            const drawerH = Math.min(60, availableH / 6);
+            const rodH = 30;
+            const basketH = 50;
+
+            const totalDrawerH = state.drawers * drawerH;
+            const totalRodH = state.rods * rodH;
+            const totalBasketH = state.baskets * basketH;
+            const partitionW = 20;
+
+            // Calculate partitions
+            const numPartitions = state.partitions;
+            const sectionCount = numPartitions + 1;
+            const sectionWidth = (drawW - 20 - (numPartitions * partitionW)) / sectionCount;
+
+            let currentY = topSection;
+            let currentX = startX + 10;
+
+            // Draw drawers at bottom
+            for (let d = 0; d < state.drawers; d++) {
+                const drawerY = startY + drawH - 10 - (d + 1) * drawerH;
+
+                // Drawer background
+                ctx.fillStyle = '#D4A574';
+                ctx.fillRect(currentX, drawerY, drawW - 20, drawerH - 4);
+
+                // Drawer handle
+                ctx.fillStyle = '#8B4513';
+                const handleX = startX + drawW / 2 - 10;
+                ctx.fillRect(handleX, drawerY + drawerH / 2 - 3, 20, 6);
+            }
+
+            // Calculate remaining height for shelves and rods
+            const usedHeight = totalDrawerH + 20;
+            const remainingHeight = availableH - usedHeight;
+
+            // Draw partitions
+            for (let p = 0; p < numPartitions; p++) {
+                const partX = startX + 10 + sectionWidth * (p + 1) + partitionW * p;
+                ctx.fillStyle = '#A0522D';
+                ctx.fillRect(partX, topSection, partitionW, remainingHeight);
+            }
+
+            // Draw shelves in each section
+            if (state.shelves > 0) {
+                const shelfAreaTop = topSection + (state.rods > 0 ? rodH + 10 : 0);
+                const shelfAreaH = remainingHeight - (state.rods > 0 ? rodH + 10 : 0) - (state.baskets > 0 ? totalBasketH + 10 : 0);
+                const shelfStep = shelfAreaH / (state.shelves + 1);
+
+                for (let s = 0; s < state.shelves; s++) {
+                    const shelfY = shelfAreaTop + shelfStep * (s + 1);
+
+                    for (let sect = 0; sect <= numPartitions; sect++) {
+                        const sectX = startX + 10 + sect * (sectionWidth + partitionW);
+                        ctx.fillStyle = '#DEB887';
+                        ctx.fillRect(sectX, shelfY, sectionWidth, 3);
+                    }
+                }
+            }
+
+            // Draw rods at top of sections
+            if (state.rods > 0) {
+                for (let r = 0; r < state.rods; r++) {
+                    const rodY = topSection + 5;
+
+                    for (let sect = 0; sect <= numPartitions; sect++) {
+                        const sectX = startX + 10 + sect * (sectionWidth + partitionW);
+                        ctx.fillStyle = '#C0C0C0';
+                        ctx.fillRect(sectX + 5, rodY, sectionWidth - 10, 4);
+
+                        // Rod circles
+                        ctx.fillStyle = '#A0A0A0';
+                        ctx.beginPath();
+                        ctx.arc(sectX + sectionWidth / 2, rodY + 2, 4, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            }
+
+            // Draw baskets
+            if (state.baskets > 0) {
+                const basketStartY = startY + drawH - 10 - totalDrawerH - totalBasketH - 10;
+
+                for (let b = 0; b < state.baskets; b++) {
+                    const basketY = basketStartY + b * (basketH + 5);
+
+                    for (let sect = 0; sect <= numPartitions; sect++) {
+                        const sectX = startX + 10 + sect * (sectionWidth + partitionW);
+
+                        // Basket body
+                        ctx.fillStyle = '#87CEEB';
+                        ctx.fillRect(sectX + 2, basketY, sectionWidth - 4, basketH - 10);
+
+                        // Basket weave pattern
+                        ctx.strokeStyle = '#5F9EA0';
+                        ctx.lineWidth = 1;
+                        for (let wy = basketY; wy < basketY + basketH - 10; wy += 8) {
+                            ctx.beginPath();
+                            ctx.moveTo(sectX + 2, wy);
+                            ctx.lineTo(sectX + sectionWidth - 2, wy);
+                            ctx.stroke();
+                        }
+                    }
+                }
+            }
         }
 
         function getColorForMaterial() {
