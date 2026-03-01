@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Калькулятор корпусной мебели</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-cream: #F5F4F1;
+            --white: #FFFFFF;
+            --green: #3D8A5A;
+            --green-light: #C8F0D8;
+            --terracotta: #D89575;
+            --terracotta-light: #FFE8D6;
+            --terracotta-lighter: #FFF4E6;
+            --text-main: #1A1918;
+            --text-secondary: #6D6C6A;
+            --text-tertiary: #9C9B99;
+            --border: #E5E4E1;
+            --surface-light: #FAFAF8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-cream);
+            color: var(--text-main);
+            line-height: 1.4;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            max-width: 430px;
+            margin: 0 auto;
+            background: var(--bg-cream);
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Status Bar */
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 20px 0;
+            height: 44px;
+            background: var(--bg-cream);
+        }
+
+        .status-time {
+            font-family: 'SF Pro', 'Inter', sans-serif;
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .status-icons {
+            font-size: 14px;
+            letter-spacing: 2px;
+        }
+
+        /* Header */
+        .header {
+            padding: 24px 20px 8px;
+        }
+
+        .header-title,
+        .header-subtitle {
+            font-family: 'Outfit', sans-serif;
+            font-size: 26px;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+            line-height: 1.2;
+        }
+
+        /* Nav Header */
+        .nav-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 20px 16px;
+        }
+
+        .back-btn {
+            font-size: 24px;
+            color: var(--text-main);
+            cursor: pointer;
+            background: none;
+            border: none;
+            padding: 0;
+        }
+
+        .nav-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-main);
+            flex: 1;
+            text-align: center;
+        }
+
+        .nav-step {
+            font-size: 13px;
+            color: var(--text-tertiary);
+            width: 80px;
+            text-align: right;
+        }
+
+        /* Screens */
+        .screen {
+            display: none;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Product Grid */
+        .product-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            padding: 16px 20px 24px;
+        }
+
+        .product-row {
+            display: flex;
+            gap: 12px;
+        }
+
+        .product-card {
+            flex: 1;
+            background: var(--white);
+            border-radius: 16px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 2px solid transparent;
+        }
+
+        .product-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+        }
+
+        .product-card:active {
+            transform: scale(0.98);
+        }
+
+        .product-icon {
+            height: 80px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+        }
+
+        .product-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .product-price {
+            font-family: 'Outfit', sans-serif;
+            font-size: 13px;
+            font-weight: 400;
+            color: var(--text-secondary);
+        }
+
+        /* Visualization */
+        .visualization {
+            background: var(--white);
+            border-radius: 16px;
+            padding: 20px;
+            margin: 0 20px;
+        }
+
+        .viz-container {
+            height: 200px;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        .viz-label {
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .viz-hint {
+            font-size: 12px;
+            color: var(--text-tertiary);
+        }
+
+        /* Promo Banner */
+        .promo-banner {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0 20px 16px;
+            padding: 10px 16px;
+            background: var(--green-light);
+            border-radius: 12px;
+        }
+
+        .promo-icon { font-size: 18px; }
+        .promo-text {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--green);
+        }
+
+        /* Section */
+        .section {
+            padding: 0 20px 20px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-main);
+            margin-bottom: 16px;
+        }
+
+        /* Input Row */
+        .input-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            height: 56px;
+        }
+
+        .input-label {
+            width: 80px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .input-name {
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--text-main);
+        }
+
+        .input-unit {
+            font-size: 12px;
+            color: var(--text-tertiary);
+        }
+
+        .input-control {
+            flex: 1;
+            background: var(--white);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            gap: 12px;
+        }
+
+        .input-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .input-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-input {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            border: none;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .btn-input.minus {
+            background: var(--surface-light);
+            color: var(--text-main);
+        }
+
+        .btn-input.plus {
+            background: var(--green);
+            color: var(--white);
+        }
+
+        /* Materials Scroll */
+        .materials-scroll {
+            display: flex;
+            gap: 12px;
+            overflow-x: auto;
+            padding-bottom: 8px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .materials-scroll::-webkit-scrollbar {
+            display: none;
+        }
+
+        .material-item {
+            flex-shrink: 0;
+            width: 100px;
+            height: 120px;
+            background: var(--white);
+            border-radius: 12px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .material-item.selected {
+            border-color: var(--green);
+        }
+
+        .material-item.selected .badge {
+            background: var(--green);
+        }
+
+        .material-emoji {
+            font-size: 28px;
+            text-align: center;
+        }
+
+        .material-name {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-main);
+            text-align: center;
+        }
+
+        .badge {
+            width: 20px;
+            height: 20px;
+            border-radius: 10px;
+            background: transparent;
+            align-self: flex-end;
+        }
+
+        /* Color Swatches */
+        .color-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .color-swatch {
+            width: 44px;
+            height: 44px;
+            border-radius: 22px;
+            border: 3px solid transparent;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .color-swatch.selected {
+            border-color: var(--green);
+            transform: scale(1.1);
+        }
+
+        .color-swatch:active {
+            transform: scale(0.95);
+        }
+
+        /* Option Pills */
+        .option-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .option-pill {
+            padding: 10px 16px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .option-pill.primary {
+            background: var(--green);
+            color: var(--white);
+        }
+
+        .option-pill.secondary {
+            background: var(--white);
+            color: var(--text-main);
+        }
+
+        .option-pill:active {
+            transform: scale(0.95);
+        }
+
+        /* Counter Cards */
+        .counter-card {
+            background: var(--white);
+            border-radius: 12px;
+            padding: 0 16px;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .counter-icon {
+            font-size: 28px;
+        }
+
+        .counter-info {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .counter-label {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .counter-hint {
+            font-size: 12px;
+            color: var(--text-tertiary);
+        }
+
+        .counter-controls {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-counter {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            border: none;
+            font-size: 20px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-counter.minus {
+            background: var(--surface-light);
+            color: var(--text-main);
+        }
+
+        .btn-counter.value {
+            background: var(--white);
+            color: var(--text-main);
+            min-width: 40px;
+        }
+
+        .btn-counter.plus {
+            background: var(--green);
+            color: var(--white);
+        }
+
+        /* Hardware Cards */
+        .hardware-card {
+            background: var(--white);
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .hardware-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .hardware-icon {
+            font-size: 24px;
+        }
+
+        .hardware-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            display: flex;
+            gap: 12px;
+            padding: 0 20px 24px;
+        }
+
+        .btn-nav {
+            flex: 1;
+            padding: 14px 0;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            border: none;
+            text-align: center;
+            transition: transform 0.2s;
+        }
+
+        .btn-nav:active {
+            transform: scale(0.98);
+        }
+
+        .btn-nav.secondary {
+            background: var(--surface-light);
+            color: var(--text-secondary);
+        }
+
+        .btn-nav.primary {
+            background: var(--green);
+            color: var(--white);
+            font-weight: 600;
+        }
+
+        .btn-nav.accent {
+            background: var(--terracotta);
+            color: var(--white);
+            font-weight: 600;
+        }
+
+        /* Results Screen */
+        .results-header {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 8px 20px 16px;
+        }
+
+        .results-emoji {
+            font-size: 32px;
+        }
+
+        .results-title {
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .price-card {
+            background: var(--white);
+            border-radius: 16px;
+            padding: 20px;
+            margin: 0 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .total-section {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .total-label {
+            font-size: 15px;
+            color: var(--text-main);
+        }
+
+        .total-text {
+            font-size: 15px;
+            font-weight: 400;
+            color: var(--text-main);
+        }
+
+        .total-price {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--green);
+            letter-spacing: -1px;
+        }
+
+        .divider {
+            height: 1px;
+            background: var(--border);
+        }
+
+        .breakdown-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .breakdown-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .breakdown-label {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .breakdown-price {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-main);
+        }
+
+        .discount {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px;
+            background: var(--green-light);
+            border-radius: 12px;
+        }
+
+        .discount-emoji {
+            font-size: 20px;
+        }
+
+        .discount-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--green);
+        }
+
+        /* Action Buttons */
+        .actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 0 20px 20px;
+        }
+
+        .action-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            height: 52px;
+            border-radius: 12px;
+            padding: 0 16px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            border: none;
+            transition: transform 0.2s;
+        }
+
+        .action-btn:active {
+            transform: scale(0.98);
+        }
+
+        .action-btn.light {
+            background: var(--white);
+            color: var(--text-main);
+        }
+
+        .action-btn.primary {
+            background: var(--green);
+            color: var(--white);
+            font-weight: 600;
+        }
+
+        .action-icon {
+            font-size: 20px;
+        }
+
+        /* Canvas */
+        #vizCanvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Label below section title */
+        .label-text {
+            font-size: 15px;
+            font-weight: 400;
+            color: var(--text-secondary);
+        }
+
+        .subsection {
+            margin-bottom: 16px;
+        }
+
+        .subsection:last-child {
+            margin-bottom: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Screen 0: Product Selection -->
+        <div class="screen active" id="screen-products">
+            <div class="status-bar">
+                <span class="status-time" id="status-time">9:41</span>
+                <span class="status-icons">📶 📡 🔋</span>
+            </div>
+
+            <div class="header">
+                <div class="header-title">Калькулятор</div>
+                <div class="header-subtitle">корпусной мебели</div>
+            </div>
+
+            <div class="product-grid">
+                <div class="product-row">
+                    <div class="product-card" data-product="kitchen" data-price="50000">
+                        <div class="product-icon" style="background: var(--green-light);">🍳</div>
+                        <div class="product-title">Кухня</div>
+                        <div class="product-price">от 50 000 ₽</div>
+                    </div>
+                    <div class="product-card" data-product="wardrobe" data-price="30000">
+                        <div class="product-icon" style="background: var(--terracotta-light);">🚪</div>
+                        <div class="product-title">Шкаф-купе</div>
+                        <div class="product-price">от 30 000 ₽</div>
+                    </div>
+                </div>
+
+                <div class="product-row">
+                    <div class="product-card" data-product="closet" data-price="40000">
+                        <div class="product-icon" style="background: #E8F5E9;">👔</div>
+                        <div class="product-title">Гардероб</div>
+                        <div class="product-price">от 40 000 ₽</div>
+                    </div>
+                    <div class="product-card" data-product="table" data-price="15000">
+                        <div class="product-icon" style="background: var(--terracotta-lighter);">🪑</div>
+                        <div class="product-title">Стол</div>
+                        <div class="product-price">от 15 000 ₽</div>
+                    </div>
+                </div>
+
+                <div class="product-row">
+                    <div class="product-card" data-product="shelves" data-price="10000">
+                        <div class="product-icon" style="background: #F0F9F4;">📚</div>
+                        <div class="product-title">Полки</div>
+                        <div class="product-price">от 10 000 ₽</div>
+                    </div>
+                    <div class="product-card" data-product="other" data-price="0">
+                        <div class="product-icon" style="background: var(--bg-cream);">📦</div>
+                        <div class="product-title">Другое</div>
+                        <div class="product-price">По запросу</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Screen 1: Dimensions -->
+        <div class="screen" id="screen-dimensions">
+            <div class="status-bar">
+                <span class="status-time">9:41</span>
+                <span class="status-icons">📶 📡 🔋</span>
+            </div>
+
+            <div class="nav-header">
+                <button class="back-btn" onclick="goBack()">←</button>
+                <div class="nav-title" id="dim-product-name">Шкаф-купе</div>
+                <div class="nav-step">Шаг 1 из 4</div>
+            </div>
+
+            <div class="visualization">
+                <div class="viz-container" style="background: var(--bg-cream);">
+                    <canvas id="vizCanvas1"></canvas>
+                </div>
+            </div>
+
+            <div class="promo-banner" id="promo-banner" style="display: none;">
+                <span class="promo-icon">💡</span>
+                <span class="promo-text">Сегодня -15% на шкафы!</span>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Размеры:</div>
+
+                <div class="input-row">
+                    <div class="input-label">
+                        <span class="input-name">Длина</span>
+                        <span class="input-unit">мм</span>
+                    </div>
+                    <div class="input-control">
+                        <span class="input-value" id="length-value">2000</span>
+                        <div class="input-buttons">
+                            <button class="btn-input minus" onclick="adjustValue('length', -50)">−</button>
+                            <button class="btn-input plus" onclick="adjustValue('length', 50)">+</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="input-row">
+                    <div class="input-label">
+                        <span class="input-name">Высота</span>
+                        <span class="input-unit">мм</span>
+                    </div>
+                    <div class="input-control">
+                        <span class="input-value" id="height-value">2200</span>
+                        <div class="input-buttons">
+                            <button class="btn-input minus" onclick="adjustValue('height', -50)">−</button>
+                            <button class="btn-input plus" onclick="adjustValue('height', 50)">+</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="input-row">
+                    <div class="input-label">
+                        <span class="input-name">Глубина</span>
+                        <span class="input-unit">мм</span>
+                    </div>
+                    <div class="input-control">
+                        <span class="input-value" id="depth-value">600</span>
+                        <div class="input-buttons">
+                            <button class="btn-input minus" onclick="adjustValue('depth', -50)">−</button>
+                            <button class="btn-input plus" onclick="adjustValue('depth', 50)">+</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bottom-nav">
+                <button class="btn-nav secondary" onclick="goBack()">Назад</button>
+                <button class="btn-nav primary" onclick="goToScreen('screen-materials')">Далее →</button>
+            </div>
+        </div>
+
+        <!-- Screen 2: Materials -->
+        <div class="screen" id="screen-materials">
+            <div class="status-bar">
+                <span class="status-time">9:41</span>
+                <span class="status-icons">📶 📡 🔋</span>
+            </div>
+
+            <div class="nav-header">
+                <button class="back-btn" onclick="goBack()">←</button>
+                <div class="nav-title" id="mat-product-name">Шкаф-купе</div>
+                <div class="nav-step">Шаг 2 из 4</div>
+            </div>
+
+            <div class="visualization">
+                <div class="viz-container" style="background: var(--green-light);">
+                    <span class="viz-label" style="color: var(--green);">2D СХЕМА</span>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Материал корпуса:</div>
+                <div class="materials-scroll">
+                    <div class="material-item selected" data-material="ldsp" onclick="selectMaterial(this, 'ldsp')">
+                        <div class="material-emoji">🪵</div>
+                        <div class="material-name">ЛДСП</div>
+                        <div class="badge"></div>
+                    </div>
+                    <div class="material-item" data-material="mdf" onclick="selectMaterial(this, 'mdf')">
+                        <div class="material-emoji">🟫</div>
+                        <div class="material-name">МДФ</div>
+                        <div class="badge"></div>
+                    </div>
+                    <div class="material-item" data-material="solid" onclick="selectMaterial(this, 'solid')">
+                        <div class="material-emoji">🌲</div>
+                        <div class="material-name">Массив</div>
+                        <div class="badge"></div>
+                    </div>
+                    <div class="material-item" data-material="glass" onclick="selectMaterial(this, 'glass')">
+                        <div class="material-emoji">🪟</div>
+                        <div class="material-name">Стекло</div>
+                        <div class="badge"></div>
+                    </div>
+                    <div class="material-item" data-material="mirror" onclick="selectMaterial(this, 'mirror')">
+                        <div class="material-emoji">🪞</div>
+                        <div class="material-name">Зеркало</div>
+                        <div class="badge"></div>
+                    </div>
+                </div>
+
+                <div class="subsection" style="margin-top: 20px;">
+                    <div class="section-title">Фасады:</div>
+
+                    <div class="subsection">
+                        <span class="label-text">Цвет:</span>
+                        <div class="color-row" style="margin-top: 10px;">
+                            <div class="color-swatch selected" style="background: #FFFFFF; border: 1px solid var(--border);" data-color="white" onclick="selectColor(this, 'white')"></div>
+                            <div class="color-swatch" style="background: #D4A574;" data-color="oak" onclick="selectColor(this, 'oak')"></div>
+                            <div class="color-swatch" style="background: #4A3728;" data-color="wenge" onclick="selectColor(this, 'wenge')"></div>
+                            <div class="color-swatch" style="background: #8B8B8B;" data-color="grey" onclick="selectColor(this, 'grey')"></div>
+                            <div class="color-swatch" style="background: #1A1918;" data-color="black" onclick="selectColor(this, 'black')"></div>
+                        </div>
+                    </div>
+
+                    <div class="subsection">
+                        <span class="label-text">Текстура:</span>
+                        <div class="option-row" style="margin-top: 10px;">
+                            <div class="option-pill primary selected" data-texture="glossy" onclick="selectTexture(this, 'glossy')">Глянец</div>
+                            <div class="option-pill secondary" data-texture="matte" onclick="selectTexture(this, 'matte')">Матовый</div>
+                            <div class="option-pill secondary" data-texture="textured" onclick="selectTexture(this, 'textured')">Шагрень</div>
+                        </div>
+                    </div>
+
+                    <div class="subsection">
+                        <span class="label-text">Тип фасада:</span>
+                        <div class="option-row" style="margin-top: 10px;">
+                            <div class="option-pill primary selected" data-frame="yes" onclick="selectFrame(this, 'yes')">Рамочный</div>
+                            <div class="option-pill secondary" data-frame="no" onclick="selectFrame(this, 'no')">Без рамки</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bottom-nav">
+                <button class="btn-nav secondary" onclick="goBack()">Назад</button>
+                <button class="btn-nav primary" onclick="goToScreen('screen-interior')">Далее →</button>
+            </div>
+        </div>
+
+        <!-- Screen 3: Interior -->
+        <div class="screen" id="screen-interior">
+            <div class="status-bar">
+                <span class="status-time">9:41</span>
+                <span class="status-icons">📶 📡 🔋</span>
+            </div>
+
+            <div class="nav-header">
+                <button class="back-btn" onclick="goBack()">←</button>
+                <div class="nav-title" id="int-product-name">Шкаф-купе</div>
+                <div class="nav-step">Шаг 3 из 4</div>
+            </div>
+
+            <div class="visualization">
+                <div class="viz-container" style="background: var(--terracotta-light);">
+                    <span class="viz-label" style="color: var(--terracotta);">2D СХЕМА</span>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Наполнение:</div>
+
+                <div style="display: flex; flex-direction: column; gap: 20px;">
+                    <div class="counter-card">
+                        <span class="counter-icon">📚</span>
+                        <div class="counter-info">
+                            <span class="counter-label">Полки</span>
+                            <span class="counter-hint">шт</span>
+                        </div>
+                        <div class="counter-controls">
+                            <button class="btn-counter minus" onclick="adjustCounter('shelves', -1)">−</button>
+                            <button class="btn-counter value" id="shelves-value">3</button>
+                            <button class="btn-counter plus" onclick="adjustCounter('shelves', 1)">+</button>
+                        </div>
+                    </div>
+
+                    <div class="counter-card">
+                        <span class="counter-icon">🗄️</span>
+                        <div class="counter-info">
+                            <span class="counter-label">Ящики</span>
+                            <span class="counter-hint">шт</span>
+                        </div>
+                        <div class="counter-controls">
+                            <button class="btn-counter minus" onclick="adjustCounter('drawers', -1)">−</button>
+                            <button class="btn-counter value" id="drawers-value">2</button>
+                            <button class="btn-counter plus" onclick="adjustCounter('drawers', 1)">+</button>
+                        </div>
+                    </div>
+
+                    <div class="counter-card">
+                        <span class="counter-icon">👔</span>
+                        <div class="counter-info">
+                            <span class="counter-label">Штанги</span>
+                            <span class="counter-hint">шт</span>
+                        </div>
+                        <div class="counter-controls">
+                            <button class="btn-counter minus" onclick="adjustCounter('rods', -1)">−</button>
+                            <button class="btn-counter value" id="rods-value">1</button>
+                            <button class="btn-counter plus" onclick="adjustCounter('rods', 1)">+</button>
+                        </div>
+                    </div>
+
+                    <div class="counter-card">
+                        <span class="counter-icon">🧺</span>
+                        <div class="counter-info">
+                            <span class="counter-label">Корзины</span>
+                            <span class="counter-hint">шт</span>
+                        </div>
+                        <div class="counter-controls">
+                            <button class="btn-counter minus" onclick="adjustCounter('baskets', -1)">−</button>
+                            <button class="btn-counter value" id="baskets-value">0</button>
+                            <button class="btn-counter plus" onclick="adjustCounter('baskets', 1)">+</button>
+                        </div>
+                    </div>
+
+                    <div class="counter-card">
+                        <span class="counter-icon">🚪</span>
+                        <div class="counter-info">
+                            <span class="counter-label">Перегородки</span>
+                            <span class="counter-hint">шт</span>
+                        </div>
+                        <div class="counter-controls">
+                            <button class="btn-counter minus" onclick="adjustCounter('partitions', -1)">−</button>
+                            <button class="btn-counter value" id="partitions-value">0</button>
+                            <button class="btn-counter plus" onclick="adjustCounter('partitions', 1)">+</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bottom-nav">
+                <button class="btn-nav secondary" onclick="goBack()">Назад</button>
+                <button class="btn-nav primary" onclick="goToScreen('screen-hardware')">Далее →</button>
+            </div>
+        </div>
+
+        <!-- Screen 4: Hardware -->
+        <div class="screen" id="screen-hardware">
+            <div class="status-bar">
+                <span class="status-time">9:41</span>
+                <span class="status-icons">📶 📡 🔋</span>
+            </div>
+
+            <div class="nav-header">
+                <button class="back-btn" onclick="goBack()">←</button>
+                <div class="nav-title" id="hard-product-name">Шкаф-купе</div>
+                <div class="nav-step">Шаг 4 из 4</div>
+            </div>
+
+            <div class="visualization">
+                <div class="viz-container" style="background: var(--terracotta-lighter);">
+                    <span class="viz-label" style="color: var(--terracotta);">2D СХЕМА</span>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Фурнитура:</div>
+
+                <div style="display: flex; flex-direction: column; gap: 20px;">
+                    <div class="hardware-card">
+                        <div class="hardware-header">
+                            <span class="hardware-icon">🚪</span>
+                            <span class="hardware-title">Петли</span>
+                        </div>
+                        <div class="option-row">
+                            <div class="option-pill primary selected" data-hinges="standard" onclick="selectHinges(this, 'standard')">Стандарт</div>
+                            <div class="option-pill secondary" data-hinges="hidden" onclick="selectHinges(this, 'hidden')">Скрытые</div>
+                        </div>
+                    </div>
+
+                    <div class="hardware-card">
+                        <div class="hardware-header">
+                            <span class="hardware-icon">🎚️</span>
+                            <span class="hardware-title">Направляющие</span>
+                        </div>
+                        <div class="option-row">
+                            <div class="option-pill secondary" data-slides="roller" onclick="selectSlides(this, 'roller')">Роликовые</div>
+                            <div class="option-pill primary selected" data-slides="telescopic" onclick="selectSlides(this, 'telescopic')">Телескопические</div>
+                        </div>
+                    </div>
+
+                    <div class="hardware-card">
+                        <div class="hardware-header">
+                            <span class="hardware-icon">🎯</span>
+                            <span class="hardware-title">Ручки</span>
+                        </div>
+                        <div class="option-row">
+                            <div class="option-pill primary selected" data-handles="inline" onclick="selectHandles(this, 'inline')">Врезные</div>
+                            <div class="option-pill secondary" data-handles="overlay" onclick="selectHandles(this, 'overlay')">Накладные</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bottom-nav">
+                <button class="btn-nav secondary" onclick="goBack()">Назад</button>
+                <button class="btn-nav accent" onclick="calculateAndShowResults()">Рассчитать</button>
+            </div>
+        </div>
+
+        <!-- Screen 5: Results -->
+        <div class="screen" id="screen-results">
+            <div class="status-bar">
+                <span class="status-time">9:41</span>
+                <span class="status-icons">📶 📡 🔋</span>
+            </div>
+
+            <div class="results-header">
+                <span class="results-emoji">✨</span>
+                <span class="results-title">Ваш проект рассчитан!</span>
+            </div>
+
+            <div class="visualization">
+                <div class="viz-container" style="background: var(--bg-cream);">
+                    <span class="viz-label" style="color: var(--green);">ФИНАЛЬНАЯ СХЕМА</span>
+                </div>
+            </div>
+
+            <div class="price-card">
+                <div class="total-section">
+                    <span class="total-label">💰</span>
+                    <span class="total-text">ИТОГО:</span>
+                    <span class="total-price" id="final-price">127 450 ₽</span>
+                </div>
+
+                <div class="divider"></div>
+
+                <div class="breakdown-title">Разбивка:</div>
+
+                <div style="display: flex; flex-direction: column; gap: 12px;">
+                    <div class="breakdown-item">
+                        <span class="breakdown-label">Корпус</span>
+                        <span class="breakdown-price" id="price-body">45 000 ₽</span>
+                    </div>
+                    <div class="breakdown-item">
+                        <span class="breakdown-label">Фасады</span>
+                        <span class="breakdown-price" id="price-facades">62 000 ₽</span>
+                    </div>
+                    <div class="breakdown-item">
+                        <span class="breakdown-label">Фурнитура</span>
+                        <span class="breakdown-price" id="price-hardware">15 000 ₽</span>
+                    </div>
+                    <div class="breakdown-item">
+                        <span class="breakdown-label">Доставка</span>
+                        <span class="breakdown-price" id="price-delivery">5 450 ₽</span>
+                    </div>
+                </div>
+
+                <div class="discount" id="discount-banner" style="display: none;">
+                    <span class="discount-emoji">🎁</span>
+                    <span class="discount-label">Ваша скидка: -15%</span>
+                </div>
+            </div>
+
+            <div class="actions">
+                <button class="action-btn light">
+                    <span class="action-icon">📄</span>
+                    <span>Сохранить в PDF</span>
+                </button>
+                <button class="action-btn light">
+                    <span class="action-icon">✉️</span>
+                    <span>Отправить себе на почту</span>
+                </button>
+                <button class="action-btn primary">
+                    <span class="action-icon">📞</span>
+                    <span>Рассчитать + позвонить</span>
+                </button>
+            </div>
+
+            <div class="bottom-nav">
+                <button class="btn-nav secondary" onclick="goBack()">Назад</button>
+                <button class="btn-nav accent">В корзину</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State
+        const state = {
+            product: null,
+            productName: '',
+            basePrice: 0,
+            length: 2000,
+            height: 2200,
+            depth: 600,
+            material: 'ldsp',
+            color: 'white',
+            texture: 'glossy',
+            frame: 'yes',
+            shelves: 3,
+            drawers: 2,
+            rods: 1,
+            baskets: 0,
+            partitions: 0,
+            hinges: 'standard',
+            slides: 'telescopic',
+            handles: 'inline',
+            screenHistory: ['screen-products'],
+            currentScreen: 'screen-products'
+        };
+
+        const productNames = {
+            'kitchen': 'Кухня',
+            'wardrobe': 'Шкаф-купе',
+            'closet': 'Гардероб',
+            'table': 'Стол',
+            'shelves': 'Полки',
+            'other': 'Другое'
+        };
+
+        // Material prices per m²
+        const materialPrices = {
+            'ldsp': 800,
+            'mdf': 1200,
+            'solid': 2500,
+            'glass': 1500,
+            'mirror': 1800
+        };
+
+        // Update status bar time
+        function updateTime() {
+            const now = new Date();
+            const hours = now.getHours().toString().padStart(2, '0');
+            const minutes = now.getMinutes().toString().padStart(2, '0');
+            document.querySelectorAll('.status-time').forEach(el => {
+                el.textContent = `${hours}:${minutes}`;
+            });
+        }
+        updateTime();
+        setInterval(updateTime, 60000);
+
+        // Product card click
+        document.querySelectorAll('.product-card').forEach(card => {
+            card.addEventListener('click', function() {
+                if (this.dataset.product === 'other') return;
+
+                state.product = this.dataset.product;
+                state.productName = productNames[this.dataset.product];
+                state.basePrice = parseInt(this.dataset.price) || 0;
+
+                // Update product names on all screens
+                document.getElementById('dim-product-name').textContent = state.productName;
+                document.getElementById('mat-product-name').textContent = state.productName;
+                document.getElementById('int-product-name').textContent = state.productName;
+                document.getElementById('hard-product-name').textContent = state.productName;
+
+                // Show promo for wardrobe
+                const promoBanner = document.getElementById('promo-banner');
+                if (state.product === 'wardrobe') {
+                    promoBanner.style.display = 'flex';
+                } else {
+                    promoBanner.style.display = 'none';
+                }
+
+                goToScreen('screen-dimensions');
+                initVisualization1();
+            });
+        });
+
+        // Navigation
+        function goToScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            state.screenHistory.push(screenId);
+            state.currentScreen = screenId;
+            window.scrollTo(0, 0);
+        }
+
+        function goBack() {
+            if (state.screenHistory.length > 1) {
+                state.screenHistory.pop();
+                const prevScreen = state.screenHistory[state.screenHistory.length - 1];
+                document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+                document.getElementById(prevScreen).classList.add('active');
+                state.currentScreen = prevScreen;
+                window.scrollTo(0, 0);
+            }
+        }
+
+        // Dimension controls
+        function adjustValue(dimension, delta) {
+            const min = { length: 800, height: 400, depth: 300 };
+            const max = { length: 3000, height: 2700, depth: 900 };
+
+            state[dimension] = Math.max(min[dimension], Math.min(max[dimension], state[dimension] + delta));
+            document.getElementById(`${dimension}-value`).textContent = state[dimension];
+        }
+
+        // Material selection
+        function selectMaterial(el, material) {
+            document.querySelectorAll('.material-item').forEach(i => i.classList.remove('selected'));
+            el.classList.add('selected');
+            state.material = material;
+        }
+
+        // Color selection
+        function selectColor(el, color) {
+            document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+            el.classList.add('selected');
+            state.color = color;
+        }
+
+        // Texture selection
+        function selectTexture(el, texture) {
+            el.parentElement.querySelectorAll('.option-pill').forEach(p => {
+                p.classList.remove('primary');
+                p.classList.add('secondary');
+            });
+            el.classList.remove('secondary');
+            el.classList.add('primary');
+            state.texture = texture;
+        }
+
+        // Frame selection
+        function selectFrame(el, frame) {
+            el.parentElement.querySelectorAll('.option-pill').forEach(p => {
+                p.classList.remove('primary');
+                p.classList.add('secondary');
+            });
+            el.classList.remove('secondary');
+            el.classList.add('primary');
+            state.frame = frame;
+        }
+
+        // Counter controls
+        function adjustCounter(item, delta) {
+            const min = { shelves: 0, drawers: 0, rods: 0, baskets: 0, partitions: 0 };
+            const max = { shelves: 20, drawers: 10, rods: 5, baskets: 10, partitions: 10 };
+
+            state[item] = Math.max(min[item], Math.min(max[item], state[item] + delta));
+            document.getElementById(`${item}-value`).textContent = state[item];
+        }
+
+        // Hardware selections
+        function selectHinges(el, value) {
+            el.parentElement.querySelectorAll('.option-pill').forEach(p => {
+                p.classList.remove('primary');
+                p.classList.add('secondary');
+            });
+            el.classList.remove('secondary');
+            el.classList.add('primary');
+            state.hinges = value;
+        }
+
+        function selectSlides(el, value) {
+            el.parentElement.querySelectorAll('.option-pill').forEach(p => {
+                p.classList.remove('primary');
+                p.classList.add('secondary');
+            });
+            el.classList.remove('secondary');
+            el.classList.add('primary');
+            state.slides = value;
+        }
+
+        function selectHandles(el, value) {
+            el.parentElement.querySelectorAll('.option-pill').forEach(p => {
+                p.classList.remove('primary');
+                p.classList.add('secondary');
+            });
+            el.classList.remove('secondary');
+            el.classList.add('primary');
+            state.handles = value;
+        }
+
+        // Calculate price
+        function calculatePrice() {
+            // Body calculation (ЛДСП for structure)
+            const bodyArea = (
+                2 * (state.height * state.depth / 1000000) + // sides
+                2 * (state.length * state.depth / 1000000) + // top/bottom
+                (state.length * state.height / 1000000)      // back
+            );
+            const bodyPrice = bodyArea * 800;
+
+            // Facade calculation
+            const facadeArea = (state.length * state.height / 1000000);
+            const facadePrice = facadeArea * materialPrices[state.material];
+
+            // Interior items
+            const shelfPrice = state.shelves * 400;
+            const drawerPrice = state.drawers * 1500;
+            const rodPrice = state.rods * 300;
+            const basketPrice = state.baskets * 800;
+            const partitionPrice = state.partitions * 600;
+
+            // Hardware
+            const hingePrice = state.hinges === 'hidden' ? 300 : 100;
+            const slidePrice = state.slides === 'telescopic' ? 400 : 150;
+            const handlePrice = state.handles === 'inline' ? 200 : 150;
+
+            const doorCount = Math.ceil(state.length / 800);
+            const hardwarePrice = (doorCount * 4 * hingePrice) +
+                                  (state.drawers * 2 * slidePrice) +
+                                  (doorCount * handlePrice);
+
+            const interiorTotal = shelfPrice + drawerPrice + rodPrice + basketPrice + partitionPrice;
+
+            // Base total
+            let total = bodyPrice + facadePrice + interiorTotal + hardwarePrice;
+
+            // Discount for wardrobes
+            const hasDiscount = state.product === 'wardrobe';
+            if (hasDiscount) {
+                total *= 0.85;
+            }
+
+            // Delivery (fixed or percentage)
+            const delivery = Math.max(2000, total * 0.05);
+
+            return {
+                body: Math.round(bodyPrice),
+                facades: Math.round(facadePrice),
+                hardware: Math.round(interiorTotal + hardwarePrice),
+                delivery: Math.round(delivery),
+                total: Math.round(total + delivery),
+                hasDiscount: hasDiscount
+            };
+        }
+
+        function calculateAndShowResults() {
+            const prices = calculatePrice();
+
+            document.getElementById('price-body').textContent = prices.body.toLocaleString('ru-RU') + ' ₽';
+            document.getElementById('price-facades').textContent = prices.facades.toLocaleString('ru-RU') + ' ₽';
+            document.getElementById('price-hardware').textContent = prices.hardware.toLocaleString('ru-RU') + ' ₽';
+            document.getElementById('price-delivery').textContent = prices.delivery.toLocaleString('ru-RU') + ' ₽';
+            document.getElementById('final-price').textContent = prices.total.toLocaleString('ru-RU') + ' ₽';
+
+            const discountBanner = document.getElementById('discount-banner');
+            if (prices.hasDiscount) {
+                discountBanner.style.display = 'flex';
+            } else {
+                discountBanner.style.display = 'none';
+            }
+
+            goToScreen('screen-results');
+        }
+
+        // Canvas visualization
+        function initVisualization1() {
+            const canvas = document.getElementById('vizCanvas1');
+            if (!canvas) return;
+
+            const ctx = canvas.getContext('2d');
+            const container = canvas.parentElement;
+
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+
+            drawCabinet(ctx, canvas.width, canvas.height);
+        }
+
+        function drawCabinet(ctx, width, height) {
+            ctx.clearRect(0, 0, width, height);
+
+            const padding = 20;
+            const availableWidth = width - padding * 2;
+            const availableHeight = height - padding * 2;
+
+            // Calculate proportions
+            const maxDim = Math.max(state.length, state.height);
+            const scale = Math.min(
+                availableWidth / (state.length / maxDim),
+                availableHeight / (state.height / maxDim)
+            );
+
+            const drawW = (state.length / maxDim) * availableWidth;
+            const drawH = (state.height / maxDim) * availableHeight;
+
+            const startX = (width - drawW) / 2;
+            const startY = (height - drawH) / 2;
+
+            // Draw cabinet
+            ctx.fillStyle = getColorForMaterial();
+            ctx.fillRect(startX, startY, drawW, drawH);
+
+            // Draw border
+            ctx.strokeStyle = '#6D6C6A';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(startX, startY, drawW, drawH);
+
+            // Draw doors
+            const doorCount = Math.ceil(state.length / 800);
+            const doorWidth = drawW / doorCount;
+
+            ctx.strokeStyle = '#E5E4E1';
+            ctx.lineWidth = 1;
+
+            for (let i = 1; i < doorCount; i++) {
+                ctx.beginPath();
+                ctx.moveTo(startX + doorWidth * i, startY);
+                ctx.lineTo(startX + doorWidth * i, startY + drawH);
+                ctx.stroke();
+            }
+
+            // Draw frame indicator
+            if (state.frame === 'yes') {
+                ctx.strokeStyle = '#3D8A5A';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(startX + 4, startY + 4, drawW - 8, drawH - 8);
+            }
+
+            // Draw dimensions
+            ctx.fillStyle = '#1A1918';
+            ctx.font = '12px Inter';
+            ctx.textAlign = 'center';
+
+            // Width label
+            ctx.fillText(`${state.length} мм`, width / 2, startY - 8);
+
+            // Height label
+            ctx.save();
+            ctx.translate(startX - 8, height / 2);
+            ctx.rotate(-Math.PI / 2);
+            ctx.fillText(`${state.height} мм`, 0, 0);
+            ctx.restore();
+        }
+
+        function getColorForMaterial() {
+            const colors = {
+                'white': '#FFFFFF',
+                'oak': '#D4A574',
+                'wenge': '#4A3728',
+                'grey': '#8B8B8B',
+                'black': '#1A1918'
+            };
+
+            if (state.material === 'glass') return 'rgba(200, 220, 240, 0.7)';
+            if (state.material === 'mirror') return 'rgba(220, 220, 230, 0.9)';
+
+            return colors[state.color] || '#FFFFFF';
+        }
+
+        // Initialize on load
+        window.onload = function() {
+            updateTime();
+        };
+    </script>
+</body>
+</html>
