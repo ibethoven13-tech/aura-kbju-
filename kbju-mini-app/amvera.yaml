@@ -1,0 +1,16 @@
+version: 0.1
+
+meta:
+  name: aura-kbju-frontend
+  tag: frontend
+  description: AURA KBJU Telegram Mini App - Frontend
+
+build:
+  type: static
+  static:
+    path: /dist
+    index: index.html
+
+run:
+  command: npm run build
+  build_from: /
